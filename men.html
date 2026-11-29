@@ -155,25 +155,44 @@ function possible(sa,sb){
  }
  return out;
 }
-function apply(a,b,sa,sb,pa=null,pb=null){
+function applyFinal(a,b,fa,fb,pa=null,pb=null){
+ const valid=(fa===3 && [0,1,2].includes(fb)) || (fb===3 && [0,1,2].includes(fa));
+ if(!valid)throw new Error("잘못된 최종 세트 스코어: "+fa+":"+fb);
  const arr=JSON.parse(JSON.stringify(base));
  const A=arr.find(x=>x.name===a),B=arr.find(x=>x.name===b);
- A.sw+=sa;A.sl+=sb;B.sw+=sb;B.sl+=sa;
+ if(!A || !B)throw new Error("팀을 찾을 수 없습니다.");
+ // 최종 경기 결과 자체를 시즌 누적 기록에 그대로 더한다.
+ A.sw+=fa;A.sl+=fb;B.sw+=fb;B.sl+=fa;
  if(pa!==null && pb!==null && pa!=='' && pb!==''){
-   A.forp+=Number(pa); A.against+=Number(pb);
-   B.forp+=Number(pb); B.against+=Number(pa);
-   A.pr=A.against?A.forp/A.against:0; B.pr=B.against?B.forp/B.against:0;
+   const scoreA=Number(pa),scoreB=Number(pb);
+   if(!Number.isFinite(scoreA)||!Number.isFinite(scoreB)||scoreA<0||scoreB<0)
+     throw new Error("득점은 0 이상의 숫자여야 합니다.");
+   A.forp+=scoreA;A.against+=scoreB;
+   B.forp+=scoreB;B.against+=scoreA;
+   A.pr=A.against?A.forp/A.against:0;B.pr=B.against?B.forp/B.against:0;
  }
- if(sa>sb){
-   A.w++;B.l++;
-   if(sb<=1){A.p+=3;}else{A.p+=2;B.p+=1;}
-   latestWinner={}; latestWinner[a]=b;
- }else{
-   B.w++;A.l++;
-   if(sa<=1){B.p+=3;}else{B.p+=2;A.p+=1;}
-   latestWinner={}; latestWinner[b]=a;
- }
+ const winner=fa>fb?A:B,loser=fa>fb?B:A;
+ winner.w++;loser.l++;
+ if(fa===3 && fb<=1){winner.p+=3;}
+ else{winner.p+=2;loser.p+=1;}
+ latestWinner={};latestWinner[winner.name]=loser.name;
  return arr;
+}
+
+function runSelfTests(){
+ const savedBase=base,savedWinner=latestWinner;
+ const testBase=[obj("A",0,0,0,0,0,100,100),obj("B",0,0,0,0,0,100,100)];
+ const cases=[[3,0,3,0,0,3],[3,1,3,1,1,3],[3,2,3,2,2,3],[0,3,0,3,3,0],[1,3,1,3,3,1],[2,3,2,3,3,2]];
+ let passed=0;
+ for(const [fa,fb,asw,asl,bsw,bsl] of cases){
+   base=testBase;latestWinner={};
+   const r=applyFinal("A","B",fa,fb);
+   const A=r.find(x=>x.name==="A"),B=r.find(x=>x.name==="B");
+   const ok=A.sw===asw&&A.sl===asl&&B.sw===bsw&&B.sl===bsl;
+   if(ok)passed++;
+ }
+ base=savedBase;latestWinner=savedWinner;
+ return `${passed}/${cases.length}`;
 }
 function outcomeLabel(a,b,fa,fb){
  const winner=fa>fb?a:b;
@@ -197,7 +216,7 @@ function update(){
    const d=document.createElement("div");
    d.innerHTML=outcomeLabel(a,b,fa,fb);
    d.querySelector("button").onclick=()=>{
-     render(apply(a,b,fa-sa,fb-sb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);
+     render(applyFinal(a,b,fa,fb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);
    };
    box.appendChild(d);
  }
@@ -229,6 +248,7 @@ document.getElementById("refresh").onclick=load;
 document.getElementById("show").onclick=update;
 ["a","b","as","bs","apoint","bpoint"].forEach(id=>document.getElementById(id).addEventListener("change",update));
 load();
+
 </script>
 </body>
 </html>
