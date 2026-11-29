@@ -1,241 +1,51 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>V리그 실시간 순위 시뮬레이터 - 여자부</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#17202a;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px}.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 12px #0000000d}
-h1{font-size:21px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.sub{font-size:13px;color:#667085;margin-bottom:14px}
-.status{padding:10px 12px;border-radius:10px;background:#f1f3f5;font-size:12px;margin-bottom:12px}.status.ok{background:#edf8f0;color:#18794e}.status.err{background:#fff4e5;color:#9a5b00}
-.row{display:grid;grid-template-columns:1fr 42px 1fr;gap:8px;align-items:center}.team select,.score select{width:100%;padding:12px;border:1px solid #d8dde3;border-radius:10px;background:#fff;font-size:15px}
-.vs{text-align:center;font-weight:800;color:#8a929b}.scorebox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.scorebox label{font-size:12px;color:#667085;display:block;margin-bottom:5px}.pointbox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.pointbox label{font-size:11px;color:#667085;display:block;margin-bottom:4px}.pointbox input{width:100%;padding:8px 10px;border:1px solid #d8dde3;border-radius:9px;font-size:13px}.point-note{font-size:10px;color:#8a929b;margin-top:5px}
-button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}.primary{width:100%;margin-top:12px;background:#17202a;color:#fff}.secondary{background:#eef1f4;color:#17202a}
-.outcomes-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.outcome{border:1px solid #e2e6ea;border-radius:9px;background:#fff;overflow:hidden;display:flex;align-items:center}.outcome-head{display:flex;align-items:center;gap:7px;padding:7px 9px}.match{font-size:12px;font-weight:800;white-space:nowrap}.winner{font-size:10px;font-weight:800;padding:4px 6px;border-radius:999px;white-space:nowrap}.winner.a{background:#e9f2ff;color:#1769aa}.winner.b{background:#fff0e9;color:#c24b17}.outcome button{border-radius:0;margin:0;padding:7px 9px;background:#f0f2f5;color:#17202a;font-size:11px;white-space:nowrap}
-table{width:100%;border-collapse:collapse;font-size:12px;min-width:690px}th,td{padding:9px 6px;border-bottom:1px solid #edf0f2;text-align:center;white-space:nowrap}th{background:#f7f8fa;font-weight:800;position:sticky;top:0}td:nth-child(2),th:nth-child(2){text-align:left}.rank{font-weight:900}.changed{background:#fffbea}
-.rules{font-size:12px;line-height:1.7;color:#667085;margin-top:10px}.rules b{color:#17202a}.updated{font-size:11px;color:#7a838d;margin-top:7px}
-@media(max-width:600px){.wrap{padding:12px 10px}.card{padding:14px;border-radius:14px}.row{grid-template-columns:1fr 32px 1fr}h1{font-size:19px}table{font-size:11px}}
-</style>
-</head>
-<body>
-<div class="wrap">
-<div class="card">
-<h1>V리그 실시간 순위 시뮬레이터 · 여자부</h1>
-<div class="sub">현재 경기의 세트 스코어를 입력하면 가능한 최종 결과별 순위를 계산합니다.</div>
-<div id="status" class="status">KOVO 공식 API에서 최신 순위를 불러오는 중…</div>
-<button class="secondary" id="refresh" style="width:100%;margin-bottom:10px;">↻ 최신 순위 불러오기</button>
-
-<div class="row">
-<div class="team"><select id="a"></select></div><div class="vs">VS</div><div class="team"><select id="b"></select></div>
-</div>
-
-<div class="scorebox">
-<div><label id="alabel">현재 세트 스코어</label><select id="as"></select></div>
-<div><label id="blabel">현재 세트 스코어</label><select id="bs"></select></div>
-</div>
-
-<div class="pointbox">
-<div><label id="apointlabel">이번 경기 득점 (선택)</label><input id="apoint" type="number" min="0" inputmode="numeric" placeholder="입력하지 않으면 최신값 유지"></div>
-<div><label id="bpointlabel">이번 경기 득점 (선택)</label><input id="bpoint" type="number" min="0" inputmode="numeric" placeholder="입력하지 않으면 최신값 유지"></div>
-</div>
-<div class="point-note">입력한 값은 이번 경기의 양 팀 득점으로 반영됩니다. 한쪽만 입력하면 반대 팀의 실점은 계산할 수 없으므로 둘 다 입력할 때만 반영합니다.</div>
-
-<button class="primary" id="show">가능한 최종 결과 보기</button>
-<div id="outcomes"></div>
-</div>
-
-<div class="card">
-<h2 id="title">현재 KOVO 순위</h2>
-<div style="overflow:auto"><table id="table"></table></div>
-<div class="rules">
-<b>순위 기준</b> · 승점 → 승리 경기 수 → 세트득실률(총 득세트 ÷ 총 실세트) → 점수득실률(총 득점 ÷ 총 실점) → 동률 팀 간 최근 승자 순.
-<br>
-<b>승점</b> · 3-0 / 3-1 승리 = 3점 · 3-2 승리 = 2점 · 2-3 패배 = 1점.
-<br>
-<b>득점 입력</b> · 이번 경기의 양 팀 득점을 입력하면 총 득점/실점과 점수득실률에도 반영합니다. 입력하지 않으면 KOVO 최신 순위의 득점/실점을 그대로 유지합니다.
-</div>
-<div class="updated" id="updated"></div>
-</div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#17202a;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",Arial,sans-serif}.wrap{max-width:900px;margin:0 auto;padding:18px 14px 40px}.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 12px #0000000d}h1{font-size:21px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}.sub{font-size:13px;color:#667085;margin-bottom:14px}.status{padding:10px 12px;border-radius:10px;background:#f1f3f5;font-size:12px;margin-bottom:12px}.status.ok{background:#edf8f0;color:#18794e}.status.err{background:#fff4e5;color:#9a5b00}.row{display:grid;grid-template-columns:1fr 42px 1fr;gap:8px;align-items:center}.row select,.scorebox select{width:100%;padding:12px;border:1px solid #d8dde3;border-radius:10px;background:#fff;font-size:15px}.vs{text-align:center;font-weight:800;color:#8a929b}.scorebox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.scorebox label{font-size:12px;color:#667085;display:block;margin-bottom:5px}.pointbox{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.pointbox label{font-size:11px;color:#667085;display:block;margin-bottom:4px}.pointbox input{width:100%;padding:8px 10px;border:1px solid #d8dde3;border-radius:9px;font-size:13px}.point-note{font-size:10px;color:#8a929b;margin-top:5px}button{border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer}.secondary{background:#eef1f4;color:#17202a}.primary{width:100%;margin-top:12px;background:#17202a;color:#fff}.outcomes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:8px}.outcome{border:1px solid #e2e6ea;border-radius:7px;background:#f8f9fa;min-width:0;padding:6px 5px;text-align:center;cursor:pointer;transition:background .12s,border-color .12s}.outcome:hover{background:#eef3f8;border-color:#cbd5df}.outcome-head{display:flex;flex-direction:column;align-items:center;gap:2px}.match{font-size:12px;font-weight:800;white-space:nowrap}.winner{font-size:9px;font-weight:700;padding:2px 5px;border-radius:99px;white-space:nowrap}.winner.a{background:#e9f2ff;color:#1769aa}.winner.b{background:#fff0e9;color:#c24b17}table{width:100%;border-collapse:collapse;font-size:12px;min-width:690px}th,td{padding:9px 6px;border-bottom:1px solid #edf0f2;text-align:center;white-space:nowrap}th{background:#f7f8fa;font-weight:800;position:sticky;top:0}td:nth-child(2),th:nth-child(2){text-align:left}.rank{font-weight:900}.changed{background:#fffbea}.rules{font-size:12px;line-height:1.7;color:#667085;margin-top:10px}.rules b{color:#17202a}.updated{font-size:11px;color:#7a838d;margin-top:7px}@media(max-width:600px){.wrap{padding:12px 10px}.card{padding:14px;border-radius:14px}.row{grid-template-columns:1fr 32px 1fr}h1{font-size:19px}table{font-size:11px}.outcomes-grid{gap:4px}.outcome{padding:5px 3px}.match{font-size:11px}.winner{font-size:8px;padding:2px 4px}}@media(max-width:360px){.outcomes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.match{font-size:10px}}
+</style></head><body><div class="wrap">
+<div class="card"><h1>V리그 실시간 순위 시뮬레이터 · 여자부</h1><div class="sub">현재 세트 스코어에서 가능한 최종 경기 결과를 선택하면, 그 결과를 반영한 예상 최종 순위를 계산합니다.</div>
+<div id="status" class="status">KOVO 공식 API에서 최신 순위를 불러오는 중…</div><button class="secondary" id="refresh" style="width:100%;margin-bottom:10px">↻ 최신 순위 불러오기</button>
+<div class="row"><select id="a"></select><div class="vs">VS</div><select id="b"></select></div>
+<div class="scorebox"><div><label>현재 세트 스코어</label><select id="as"></select></div><div><label>현재 세트 스코어</label><select id="bs"></select></div></div>
+<div class="pointbox"><div><label>이번 경기 득점 (선택)</label><input id="apoint" type="number" min="0" inputmode="numeric" placeholder="미입력 시 최신값 유지"></div><div><label>이번 경기 득점 (선택)</label><input id="bpoint" type="number" min="0" inputmode="numeric" placeholder="미입력 시 최신값 유지"></div></div>
+<div class="point-note">양 팀 득점을 모두 입력했을 때만 득점/실점 및 점수득실률에 반영합니다.</div><button class="primary" id="show">가능한 최종 결과 보기</button><div id="outcomes"></div></div>
+<div class="card"><h2 id="title">현재 KOVO 순위</h2><div style="overflow:auto"><table id="table"></table></div><div class="rules"><b>순위 기준</b> · 승점 → 경기 승수 → 세트득실률 → 점수득실률 → 동률 팀 간 최근 승자 순.<br><b>승점</b> · 3-0 / 3-1 승리 = 3점 · 3-2 승리 = 2점 · 2-3 패배 = 1점.<br><b>세트득실률</b> · 총 득세트 ÷ 총 실세트.</div><div id="updated" class="updated"></div></div></div>
 <script>
-
-function formatConnectionTime(d){
-  const pad = n => String(n).padStart(2,'0');
-  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
 const API="https://user-api.kovo.co.kr/stat/league/team-rank?page=0&size=30&seasonCode=023&leagueCode=201&gender=2&round=0";
-const K={
-"HEUNGKUK PINKSPIDERS":"흥국생명","GS CALTEX":"GS칼텍스","INDUSTRIAL BANK OF KOREA":"IBK기업은행",
-"HYUNDAI E&C":"현대건설","JUNG KWAN JANG":"정관장","SOOP":"SOOP","KOREA EXPRESSWAY":"한국도로공사"
-};
+const K={"HEUNGKUK PINKSPIDERS":"흥국생명","GS CALTEX":"GS칼텍스","INDUSTRIAL BANK OF KOREA":"IBK기업은행","HYUNDAI E&C":"현대건설","JUNG KWAN JANG":"정관장","SOOP":"SOOP","KOREA EXPRESSWAY":"한국도로공사"};
 const fallback=[];
-
 let base=[];
-let latestWinner={};
-
-function obj(name,p,w,l,sw,sl,forp,against){
- return {name,p,w,l,sw,sl,forp,against,pr:against?forp/against:0};
-}
-function fromApi(x){
- const name=K[x.tsname]||x.tsname;
- return obj(name,Number(x.winp),Number(x.win),Number(x.lost),Number(x.swin),Number(x.slost),Number(x.point),Number(x.lpoint));
-}
-function ratio(x){return x.sl?x.sw/x.sl:999999}
-function nearly(a,b){return Math.abs(a-b)<1e-12}
-
-function compareBase(a,b){
- if(b.p!==a.p)return b.p-a.p;
- if(b.w!==a.w)return b.w-a.w;
- const sr=ratio(b)-ratio(a); if(!nearly(sr,0))return sr;
- const pr=b.pr-a.pr; if(!nearly(pr,0))return pr;
+function obj(name,p,w,l,sw,sl,forp,against){return{name,p,w,l,sw,sl,forp,against,pr:against?forp/against:0};}
+function fromApi(x){return obj(K[x.tsname]||x.tsname,Number(x.winp),Number(x.win),Number(x.lost),Number(x.swin),Number(x.slost),Number(x.point),Number(x.lpoint));}
+function ratio(x){return x.sl===0?Infinity:x.sw/x.sl;}
+function scoreRatio(x){return x.against===0?Infinity:x.forp/x.against;}
+function cmp(a,b){
+ if(a.p!==b.p)return b.p-a.p;
+ if(a.w!==b.w)return b.w-a.w;
+ const sr=ratio(b)-ratio(a); if(Math.abs(sr)>1e-12)return sr;
+ const pr=scoreRatio(b)-scoreRatio(a); if(Math.abs(pr)>1e-12)return pr;
  return 0;
 }
-
-/*
-  마지막 동률 기준:
-  현재 시뮬레이션 경기의 두 팀이 최종적으로 모든 지표에서 동률이면
-  이번 경기의 승자를 최근 승자로 간주한다.
-  과거 경기의 정확한 상대전적은 team-rank API만으로는 제공되지 않으므로
-  현재 경기와 무관한 3팀 이상 완전동률은 기존 순서를 유지한다.
-*/
-function sort(arr){
- const sorted=[...arr].sort(compareBase);
- let i=0;
- while(i<sorted.length){
-   let j=i+1;
-   while(j<sorted.length && compareBase(sorted[i],sorted[j])===0)j++;
-   if(j-i>1){
-     const group=sorted.slice(i,j);
-     group.sort((x,y)=>{
-       if(latestWinner[x.name]===y.name)return -1;
-       if(latestWinner[y.name]===x.name)return 1;
-       return 0;
-     });
-     sorted.splice(i,j-i,...group);
-   }
-   i=j;
- }
- return sorted;
+function projected(base,a,b,fa,fb,pa,pb){
+ const r=base.map(x=>({...x})); const A=r.find(x=>x.name===a),B=r.find(x=>x.name===b); if(!A||!B)throw Error("팀을 찾을 수 없습니다.");
+ // 선택한 최종 스코어를 경기 1개 결과로 정확히 한 번 반영
+ A.sw+=fa; A.sl+=fb; B.sw+=fb; B.sl+=fa;
+ const winA=fa>fb;
+ if(winA){A.w++;B.l++; if(fb<=1)A.p+=3;else{A.p+=2;B.p+=1;}}
+ else{B.w++;A.l++; if(fa<=1)B.p+=3;else{B.p+=2;A.p+=1;}}
+ if(pa!==''&&pb!==''&&pa!=null&&pb!=null){const x=Number(pa),y=Number(pb);if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0)throw Error("득점은 0 이상의 숫자여야 합니다.");A.forp+=x;A.against+=y;B.forp+=y;B.against+=x;A.pr=scoreRatio(A);B.pr=scoreRatio(B);}
+ return r;
 }
-
 function render(arr,title,changed=[]){
- document.getElementById("title").textContent=title;
- let s="<thead><tr><th>순위</th><th>팀</th><th>승점</th><th>승</th><th>패</th><th>득세트</th><th>실세트</th><th>세트득실률</th><th>득점</th><th>실점</th><th>점수득실률</th></tr></thead><tbody>";
- sort(arr).forEach((x,i)=>{
-   s+=`<tr class="${changed.includes(x.name)?"changed":""}">
-   <td class="rank">${i+1}</td><td>${x.name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.l}</td>
-   <td>${x.sw}</td><td>${x.sl}</td><td>${ratio(x).toFixed(3)}</td>
-   <td>${x.forp}</td><td>${x.against}</td><td>${x.pr.toFixed(3)}</td></tr>`;
- });
- document.getElementById("table").innerHTML=s+"</tbody>";
+ document.getElementById('title').textContent=title;const s=[...arr].sort(cmp);let h='<thead><tr><th>순위</th><th>팀</th><th>승점</th><th>승</th><th>패</th><th>득세트</th><th>실세트</th><th>세트득실률</th><th>득점</th><th>실점</th><th>점수득실률</th></tr></thead><tbody>';
+ s.forEach((x,i)=>{h+=`<tr class="${changed.includes(x.name)?'changed':''}"><td class="rank">${i+1}</td><td>${x.name}</td><td>${x.p}</td><td>${x.w}</td><td>${x.l}</td><td>${x.sw}</td><td>${x.sl}</td><td>${Number.isFinite(ratio(x))?ratio(x).toFixed(3):'-'}</td><td>${x.forp}</td><td>${x.against}</td><td>${Number.isFinite(scoreRatio(x))?scoreRatio(x).toFixed(3):'-'}</td></tr>`});document.getElementById('table').innerHTML=h+'</tbody>';
 }
-
-function fill(){
- for(const id of ["a","b"]){
-  const el=document.getElementById(id), old=el.value;
-  el.innerHTML=base.map(x=>`<option value="${x.name}">${x.name}</option>`).join("");
-  if(base.some(x=>x.name===old))el.value=old;
- }
- if(document.getElementById("a").value===document.getElementById("b").value)
-   document.getElementById("b").selectedIndex=1;
-}
-function fillScores(){
- for(const id of ["as","bs"]){
-   const el=document.getElementById(id), old=el.value;
-   el.innerHTML=[0,1,2,3].map(x=>`<option value="${x}">${x}</option>`).join("");
-   if(old)el.value=old;
- }
-}
-function possible(sa,sb){
- const out=[];
- for(let a=sa;a<=3;a++)for(let b=sb;b<=3;b++){
-   if((a===3||b===3) && !(a===3&&b===3))out.push([a,b]);
- }
- return out;
-}
-function applyFinal(a,b,fa,fb,pa=null,pb=null){
- const arr=JSON.parse(JSON.stringify(base));
- const A=arr.find(x=>x.name===a),B=arr.find(x=>x.name===b);
- if(!A||!B)return arr;
- // 현재 세트스코어는 가능한 최종 결과를 고르는 데만 사용한다.
- // 버튼을 누르면 여기서는 선택한 최종 스코어 자체를 이번 경기 기록으로 반영한다.
- A.sw+=fa; A.sl+=fb;
- B.sw+=fb; B.sl+=fa;
- if(pa!==null && pb!==null && pa!=='' && pb!==''){
-   A.forp+=Number(pa); A.against+=Number(pb);
-   B.forp+=Number(pb); B.against+=Number(pa);
-   A.pr=A.against?A.forp/A.against:0; B.pr=B.against?B.forp/B.against:0;
- }
- if(fa>fb){
-   A.w++; B.l++;
-   if(fb<=1){A.p+=3;}else{A.p+=2; B.p+=1;}
-   latestWinner={}; latestWinner[a]=b;
- }else{
-   B.w++; A.l++;
-   if(fa<=1){B.p+=3;}else{B.p+=2; A.p+=1;}
-   latestWinner={}; latestWinner[b]=a;
- }
- return arr;
-}
-function outcomeLabel(a,b,fa,fb){
- const winner=fa>fb?a:b;
- const cls=winner===a?"a":"b";
- return `<div class="outcome">
-   <div class="outcome-head">
-     <span class="match">${a} <b>${fa}:${fb}</b> ${b}</span>
-     <span class="winner ${cls}">▲ ${winner} 승리</span>
-   </div>
-   <button>이 결과의 예상 순위 보기</button>
- </div>`;
-}
-function update(){
- if(!base.length)return;
- const a=document.getElementById("a").value,b=document.getElementById("b").value;
- const sa=+document.getElementById("as").value||0,sb=+document.getElementById("bs").value||0;
- const pa=document.getElementById("apoint").value,pb=document.getElementById("bpoint").value;
- const box=document.getElementById("outcomes");box.innerHTML="";box.className="outcomes-grid";
- if(a===b)return;
- for(const [fa,fb] of possible(sa,sb)){
-   const d=document.createElement("div");
-   d.innerHTML=outcomeLabel(a,b,fa,fb);
-   d.querySelector("button").onclick=()=>{
-     render(applyFinal(a,b,fa,fb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);
-   };
-   box.appendChild(d);
- }
-}
-async function load(){
- const status=document.getElementById("status");
- status.className="status";status.textContent="KOVO 공식 API에서 최신 순위를 불러오는 중…";
- try{
-   const r=await fetch(API,{cache:"no-store",headers:{"Accept":"application/json"}});
-   if(!r.ok)throw new Error("HTTP "+r.status);
-   const j=await r.json();
-   if(!j.payload||j.payload.length!==7)throw new Error("순위 데이터 형식 오류");
-   base=j.payload.map(fromApi);
-   fill();fillScores();render(base,"현재 KOVO 순위");update();
-   status.className="status ok";
-   const fetchedAt = new Date();
-   const raw = formatConnectionTime(fetchedAt);
-   status.textContent=`✓ KOVO 최신순위 연결 성공 · ${raw}`;
-   document.getElementById("updated").textContent="최근 순위 업데이트: "+raw;
- }catch(e){
-   base=[];
-   document.getElementById("table").innerHTML="";
-   document.getElementById("title").textContent="KOVO 순위를 불러오지 못했습니다";
-   document.getElementById("outcomes").innerHTML="";
-   status.className="status err";
-   status.textContent="⚠ KOVO 여자부 API를 직접 읽지 못했습니다. ("+e.message+")";
-   document.getElementById("updated").textContent="최근 순위 업데이트: API 연결 실패";
- }
-}
-document.getElementById("refresh").onclick=load;
-document.getElementById("show").onclick=update;
-["a","b","as","bs","apoint","bpoint"].forEach(id=>document.getElementById(id).addEventListener("change",update));
-load();
-</script>
-</body>
-</html>
+function fill(){for(const id of ['a','b']){const el=document.getElementById(id),old=el.value;el.innerHTML=base.map(x=>`<option>${x.name}</option>`).join('');if(base.some(x=>x.name===old))el.value=old;}if(document.getElementById('a').value===document.getElementById('b').value)document.getElementById('b').selectedIndex=1;}
+function fillScores(){for(const id of ['as','bs'])document.getElementById(id).innerHTML=[0,1,2,3].map(x=>`<option value="${x}">${x}</option>`).join('');}
+function possible(sa,sb){const candidates=[[3,0],[3,1],[3,2],[0,3],[1,3],[2,3]];return candidates.filter(([fa,fb])=>fa>=sa&&fb>=sb);}
+function outcomeLabel(a,b,fa,fb){const w=fa>fb?a:b;return `<div class="outcome" role="button" tabindex="0" title="선택한 결과로 예상 순위 보기"><div class="outcome-head"><span class="match">${fa}:${fb}</span><span class="winner ${w===a?'a':'b'}">${w} 승</span></div></div>`;}
+function update(){if(!base.length)return;const a=document.getElementById('a').value,b=document.getElementById('b').value,sa=Number(document.getElementById('as').value),sb=Number(document.getElementById('bs').value),pa=document.getElementById('apoint').value,pb=document.getElementById('bpoint').value;const box=document.getElementById('outcomes');box.innerHTML='';if(a===b)return;for(const [fa,fb] of possible(sa,sb)){const d=document.createElement('div');d.innerHTML=outcomeLabel(a,b,fa,fb);const choose=()=>render(projected(base,a,b,fa,fb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);d.querySelector('.outcome').onclick=choose;d.querySelector('.outcome').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}};box.appendChild(d);}}
+async function load(){const st=document.getElementById('status');st.className='status';st.textContent='KOVO 공식 API에서 최신 순위를 불러오는 중…';try{const r=await fetch(API,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j.payload||j.payload.length!==7)throw Error('순위 데이터 형식 오류');base=j.payload.map(fromApi);fill();fillScores();render(base,'현재 KOVO 순위');update();const d=new Date(),pad=n=>String(n).padStart(2,'0'),t=`${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;st.className='status ok';st.textContent='✓ KOVO 최신순위 연결 성공 · '+t;document.getElementById('updated').textContent='최근 순위 불러온 시각: '+t;}catch(e){base=fallback.map(x=>obj(...x));fill();fillScores();render(base,'현재 기준순위');update();st.className='status err';st.textContent='⚠ KOVO API 연결 실패 · 내장 기준순위 표시 ('+e.message+')';}}
+document.getElementById('refresh').onclick=load;document.getElementById('show').onclick=update;['a','b','as','bs','apoint','bpoint'].forEach(id=>document.getElementById(id).addEventListener('change',update));load();
+</script></body></html>
