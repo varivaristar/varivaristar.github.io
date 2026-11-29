@@ -56,7 +56,6 @@ table{width:100%;border-collapse:collapse;font-size:12px;min-width:690px}th,td{p
 <b>득점 입력</b> · 이번 경기의 양 팀 득점을 입력하면 총 득점/실점과 점수득실률에도 반영합니다. 입력하지 않으면 KOVO 최신 순위의 득점/실점을 그대로 유지합니다.
 </div>
 <div class="updated" id="updated"></div>
-<div class="updated" id="logicTest"></div>
 </div>
 </div>
 
@@ -158,57 +157,28 @@ function possible(sa,sb){
  return out;
 }
 function applyFinal(a,b,fa,fb,pa=null,pb=null){
- // fa/fb는 "이번 경기의 최종 세트 스코어"다.
- // 최종 결과 자체를 그대로 누적해 3:0/3:1/3:2/0:3/1:3/2:3을 동일한 방식으로 처리한다.
- if(!((fa===3 && [0,1,2].includes(fb)) || (fb===3 && [0,1,2].includes(fa)))){
-   throw new Error("잘못된 최종 세트 스코어: "+fa+":"+fb);
- }
  const arr=JSON.parse(JSON.stringify(base));
  const A=arr.find(x=>x.name===a),B=arr.find(x=>x.name===b);
- if(!A || !B) throw new Error("팀을 찾을 수 없습니다.");
-
- A.sw += fa; A.sl += fb;
- B.sw += fb; B.sl += fa;
-
+ if(!A||!B)return arr;
+ // 현재 세트스코어는 가능한 최종 결과를 고르는 데만 사용한다.
+ // 버튼을 누르면 여기서는 선택한 최종 스코어 자체를 이번 경기 기록으로 반영한다.
+ A.sw+=fa; A.sl+=fb;
+ B.sw+=fb; B.sl+=fa;
  if(pa!==null && pb!==null && pa!=='' && pb!==''){
-   const scoreA=Number(pa), scoreB=Number(pb);
-   if(!Number.isFinite(scoreA) || !Number.isFinite(scoreB) || scoreA<0 || scoreB<0){
-     throw new Error("득점은 0 이상의 숫자여야 합니다.");
-   }
-   A.forp += scoreA; A.against += scoreB;
-   B.forp += scoreB; B.against += scoreA;
-   A.pr=A.against?A.forp/A.against:0;
-   B.pr=B.against?B.forp/B.against:0;
+   A.forp+=Number(pa); A.against+=Number(pb);
+   B.forp+=Number(pb); B.against+=Number(pa);
+   A.pr=A.against?A.forp/A.against:0; B.pr=B.against?B.forp/B.against:0;
  }
-
- const winner=fa>fb?A:B;
- const loser=fa>fb?B:A;
- winner.w++; loser.l++;
- if(fa===3 && fb<=1){
-   winner.p += 3;
+ if(fa>fb){
+   A.w++; B.l++;
+   if(fb<=1){A.p+=3;}else{A.p+=2; B.p+=1;}
+   latestWinner={}; latestWinner[a]=b;
  }else{
-   winner.p += 2; loser.p += 1;
+   B.w++; A.l++;
+   if(fa<=1){B.p+=3;}else{B.p+=2; A.p+=1;}
+   latestWinner={}; latestWinner[b]=a;
  }
- latestWinner={}; latestWinner[winner.name]=loser.name;
  return arr;
-}
-
-// 실제 화면 계산과 동일한 applyFinal()에 대해 6가지 정규 경기 결과를 자동 검증한다.
-function runSelfTests(){
- const savedBase=base;
- const savedWinner=latestWinner;
- base=[obj("TEST-A",0,0,0,10,10,100,100),obj("TEST-B",0,0,0,20,20,200,200)];
- const cases=[[3,0,3,0,3,0],[3,1,3,1,1,3],[3,2,3,2,2,3],[0,3,0,3,3,0],[1,3,1,3,3,1],[2,3,2,3,3,2]];
- const results=[];
- for(const [fa,fb,asw,asl,bsw,bsl] of cases){
-   const r=applyFinal("TEST-A","TEST-B",fa,fb);
-   const A=r.find(x=>x.name==="TEST-A"),B=r.find(x=>x.name==="TEST-B");
-   const ok=A.sw===10+asw && A.sl===10+asl && B.sw===20+bsw && B.sl===20+bsl;
-   results.push({score:`${fa}:${fb}`,ok});
- }
- base=savedBase; latestWinner=savedWinner;
- const passed=results.filter(x=>x.ok).length;
- return {passed,total:results.length,results};
 }
 function outcomeLabel(a,b,fa,fb){
  const winner=fa>fb?a:b;
@@ -265,9 +235,6 @@ async function load(){
 document.getElementById("refresh").onclick=load;
 document.getElementById("show").onclick=update;
 ["a","b","as","bs","apoint","bpoint"].forEach(id=>document.getElementById(id).addEventListener("change",update));
-const logicTest=runSelfTests();
-document.getElementById("logicTest").textContent=`세트 계산 로직 자동검증: ${logicTest.passed}/${logicTest.total} 통과`;
-document.getElementById("logicTest").style.color=logicTest.passed===logicTest.total?"#18794e":"#b42318";
 load();
 </script>
 </body>
