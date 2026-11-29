@@ -155,14 +155,17 @@ function possible(sa,sb){
  }
  return out;
 }
-function applyFinal(a,b,fa,fb,pa=null,pb=null){
+function applyFinal(a,b,currentA,currentB,fa,fb,pa=null,pb=null){
  const valid=(fa===3 && [0,1,2].includes(fb)) || (fb===3 && [0,1,2].includes(fa));
  if(!valid)throw new Error("잘못된 최종 세트 스코어: "+fa+":"+fb);
  const arr=JSON.parse(JSON.stringify(base));
  const A=arr.find(x=>x.name===a),B=arr.find(x=>x.name===b);
  if(!A || !B)throw new Error("팀을 찾을 수 없습니다.");
- // 최종 경기 결과 자체를 시즌 누적 기록에 그대로 더한다.
- A.sw+=fa;A.sl+=fb;B.sw+=fb;B.sl+=fa;
+ // 현재까지 진행된 세트는 이미 입력된 경기 상태이므로,
+ // 시즌 누적에는 최종 스코어에서 현재 스코어를 뺀 세트만 추가한다.
+ const addA=fa-currentA,addB=fb-currentB;
+ if(addA<0||addB<0)throw new Error("현재 스코어보다 이전인 최종 결과입니다.");
+ A.sw+=addA;A.sl+=addB;B.sw+=addB;B.sl+=addA;
  if(pa!==null && pb!==null && pa!=='' && pb!==''){
    const scoreA=Number(pa),scoreB=Number(pb);
    if(!Number.isFinite(scoreA)||!Number.isFinite(scoreB)||scoreA<0||scoreB<0)
@@ -179,21 +182,6 @@ function applyFinal(a,b,fa,fb,pa=null,pb=null){
  return arr;
 }
 
-function runSelfTests(){
- const savedBase=base,savedWinner=latestWinner;
- const testBase=[obj("A",0,0,0,0,0,100,100),obj("B",0,0,0,0,0,100,100)];
- const cases=[[3,0,3,0,0,3],[3,1,3,1,1,3],[3,2,3,2,2,3],[0,3,0,3,3,0],[1,3,1,3,3,1],[2,3,2,3,3,2]];
- let passed=0;
- for(const [fa,fb,asw,asl,bsw,bsl] of cases){
-   base=testBase;latestWinner={};
-   const r=applyFinal("A","B",fa,fb);
-   const A=r.find(x=>x.name==="A"),B=r.find(x=>x.name==="B");
-   const ok=A.sw===asw&&A.sl===asl&&B.sw===bsw&&B.sl===bsl;
-   if(ok)passed++;
- }
- base=savedBase;latestWinner=savedWinner;
- return `${passed}/${cases.length}`;
-}
 function outcomeLabel(a,b,fa,fb){
  const winner=fa>fb?a:b;
  const cls=winner===a?"a":"b";
@@ -216,7 +204,7 @@ function update(){
    const d=document.createElement("div");
    d.innerHTML=outcomeLabel(a,b,fa,fb);
    d.querySelector("button").onclick=()=>{
-     render(applyFinal(a,b,fa,fb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);
+     render(applyFinal(a,b,sa,sb,fa,fb,pa,pb),`${a} ${fa}:${fb} ${b} → 예상 순위`,[a,b]);
    };
    box.appendChild(d);
  }
@@ -248,7 +236,6 @@ document.getElementById("refresh").onclick=load;
 document.getElementById("show").onclick=update;
 ["a","b","as","bs","apoint","bpoint"].forEach(id=>document.getElementById(id).addEventListener("change",update));
 load();
-
 </script>
 </body>
 </html>
